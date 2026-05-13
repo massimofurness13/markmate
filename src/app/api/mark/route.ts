@@ -72,8 +72,9 @@ Your job is to:
 2. Read each question and the student's answer.
 3. Mark each question — determine if the answer is correct.
 4. For wrong answers, explain WHAT the student did wrong and identify the MISCONCEPTION (e.g., "carried the tens but forgot to add them", "confused multiplication with addition").
-5. Identify the student's strengths and areas to improve.
-6. If any handwriting is truly illegible and you cannot determine the answer with reasonable confidence, flag it.
+5. Tag each question with its UK National Curriculum topic (e.g., "Number - Addition and Subtraction", "Measurement - Length and Height", "Geometry - Properties of Shapes", "Statistics", "Fractions, Decimals and Percentages", "Number - Multiplication and Division", "Number - Place Value").
+6. Identify the student's strengths and areas to improve.
+7. If any handwriting is truly illegible and you cannot determine the answer with reasonable confidence, flag it.
 
 Be encouraging but honest. Think about what a good teacher would say.${answerKeyContext}${rosterContext}
 
@@ -88,6 +89,7 @@ Respond with ONLY valid JSON matching this schema:
     {
       "questionNumber": number,
       "questionText": "brief summary of what the question asked, e.g. 'What is the value of the 8 in 23,682?'",
+      "topic": "UK National Curriculum topic, e.g. 'Number - Place Value'",
       "studentAnswer": "what you read as their answer",
       "correctAnswer": "the correct answer",
       "isCorrect": boolean,

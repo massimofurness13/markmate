@@ -66,6 +66,7 @@ export interface StudentResult {
 export interface QuestionFeedback {
   questionNumber: number;
   questionText?: string;
+  topic?: string;
   studentAnswer: string;
   correctAnswer: string;
   isCorrect: boolean;

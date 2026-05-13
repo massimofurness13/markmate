@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { store } from "@/lib/store";
+import { hapticSuccess } from "@/lib/haptics";
 import {
   SchoolClass,
   Student,
@@ -169,6 +170,7 @@ export default function MarkPage() {
       await store.assessments.update(created.id, { classSummary: summary });
     }
 
+    hapticSuccess();
     setStep("done");
   };
 
@@ -440,8 +442,8 @@ export default function MarkPage() {
 
       {step === "done" && (
         <div className="space-y-4">
-          <Card className="p-6 text-center">
-            <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-3" />
+          <Card className="p-6 text-center animate-scale-in">
+            <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto mb-3 animate-check-pop" />
             <h3 className="text-lg font-semibold text-gray-900 mb-1">
               Marking Complete!
             </h3>
@@ -454,7 +456,7 @@ export default function MarkPage() {
 
           <div className="space-y-2">
             {results.map((r, i) => (
-              <Card key={i} className="p-3">
+              <Card key={i} className={`p-3 animate-slide-up stagger-${Math.min(i + 1, 5)}`}>
                 <div className="flex items-center gap-2">
                   {r.illegible ? (
                     <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />

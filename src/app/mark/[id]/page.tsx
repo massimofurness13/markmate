@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { store } from "@/lib/store";
+import { hapticLight } from "@/lib/haptics";
 import { Assessment, StudentResult, SchoolClass } from "@/lib/types";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -416,6 +417,7 @@ function StudentDetail({
   const [saving, setSaving] = useState(false);
 
   const toggleMark = async (questionNumber: number) => {
+    hapticLight();
     setSaving(true);
     const newFeedback = result.feedback.map((f) => {
       if (f.questionNumber !== questionNumber) return f;
@@ -523,7 +525,17 @@ function StudentDetail({
               }`}
             >
               <div className="flex items-center justify-between mb-1">
-                <span className="font-medium">Q{f.questionNumber}</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-medium">Q{f.questionNumber}</span>
+                  {f.topic && (
+                    <Badge
+                      variant="secondary"
+                      className="text-[9px] bg-blue-50 text-blue-600 py-0"
+                    >
+                      {f.topic}
+                    </Badge>
+                  )}
+                </div>
                 <button
                   onClick={() => toggleMark(f.questionNumber)}
                   disabled={saving}
