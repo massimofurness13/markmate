@@ -28,6 +28,7 @@ import {
   ChevronDown,
   ChevronUp,
   Printer,
+  BookOpen,
 } from "lucide-react";
 
 interface InterventionGroup {
@@ -171,6 +172,24 @@ Suggested activity: Review ${group.misconception} using concrete materials and w
           </p>
         </div>
       </div>
+
+      <Link href="/misconceptions">
+        <Card className="p-3 mb-4 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-violet-100 bg-violet-50/50">
+          <div className="flex items-center gap-3">
+            <div className="rounded-lg bg-violet-100 p-2">
+              <BookOpen className="h-4 w-4 text-violet-600" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-gray-900">
+                Misconception Library
+              </p>
+              <p className="text-[10px] text-gray-500">
+                Browse all identified misconceptions across assessments
+              </p>
+            </div>
+          </div>
+        </Card>
+      </Link>
 
       {classes.length > 0 && selectedClassId && (
         <div className="mb-4">
