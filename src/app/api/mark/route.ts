@@ -9,13 +9,15 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       photo,
+      photos: multiPhotos,
       answerKey,
       answerKeyPhoto,
       subject,
       yearGroup,
       studentNames,
     } = body as {
-      photo: string;
+      photo?: string;
+      photos?: string[];
       answerKey?: AnswerKey;
       answerKeyPhoto?: string;
       subject: string;
@@ -23,16 +25,19 @@ export async function POST(req: NextRequest) {
       studentNames: string[];
     };
 
-    const imageContent: Anthropic.Messages.ImageBlockParam[] = [
-      {
-        type: "image",
+    const studentPhotos = multiPhotos || (photo ? [photo] : []);
+    const isMultiPage = studentPhotos.length > 1;
+
+    const imageContent: Anthropic.Messages.ImageBlockParam[] = studentPhotos.map(
+      (p) => ({
+        type: "image" as const,
         source: {
-          type: "base64",
-          media_type: inferMediaType(photo),
-          data: stripDataUrl(photo),
+          type: "base64" as const,
+          media_type: inferMediaType(p),
+          data: stripDataUrl(p),
         },
-      },
-    ];
+      })
+    );
 
     if (answerKeyPhoto) {
       imageContent.push({
@@ -56,7 +61,11 @@ export async function POST(req: NextRequest) {
         ? `\n\nClass roster (match the student name to one of these): ${studentNames.join(", ")}`
         : "";
 
-    const systemPrompt = `You are MarkMate, an AI marking assistant for primary school teachers. You are analysing a photo of a student's ${subject} work from Year ${yearGroup}.
+    const multiPageNote = isMultiPage
+      ? `\n\nIMPORTANT: You are looking at ${studentPhotos.length} pages from the SAME student's paper. Combine all questions across all pages into one unified result.`
+      : "";
+
+    const systemPrompt = `You are MarkMate, an AI marking assistant for primary school teachers. You are analysing ${isMultiPage ? `${studentPhotos.length} pages of` : "a photo of"} a student's ${subject} work from Year ${yearGroup}.${multiPageNote}
 
 Your job is to:
 1. Read the student's name from the paper (usually at the top). If you can identify it, try to match it to the class roster if provided.

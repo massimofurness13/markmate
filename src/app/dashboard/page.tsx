@@ -161,9 +161,12 @@ export default function DashboardPage() {
             <h3 className="font-semibold text-gray-900">
               Recent Assessments
             </h3>
-            <span className="text-xs text-gray-400">
-              {assessments.length} total
-            </span>
+            <Link
+              href="/assessments"
+              className="text-xs text-emerald-600 font-medium hover:text-emerald-700"
+            >
+              View all ({assessments.length})
+            </Link>
           </div>
           {recentAssessments.length === 0 ? (
             <Card className="p-5 text-center rounded-xl">

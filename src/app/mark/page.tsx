@@ -44,6 +44,7 @@ export default function MarkPage() {
 
   const [classId, setClassId] = useState("");
   const [title, setTitle] = useState("");
+  const [pagesPerStudent, setPagesPerStudent] = useState(1);
   const [photos, setPhotos] = useState<string[]>([]);
   const [answerKeyPhoto, setAnswerKeyPhoto] = useState<string[]>([]);
 
@@ -82,16 +83,21 @@ export default function MarkPage() {
     const markingResults: (AIMarkingResponse & { photoIndex: number })[] = [];
     const markingErrors: { index: number; error: string }[] = [];
 
-    for (let i = 0; i < photos.length; i++) {
+    const studentGroups: string[][] = [];
+    for (let i = 0; i < photos.length; i += pagesPerStudent) {
+      studentGroups.push(photos.slice(i, i + pagesPerStudent));
+    }
+
+    for (let i = 0; i < studentGroups.length; i++) {
       setCurrentPaper(i + 1);
-      setProgress(Math.round((i / photos.length) * 100));
+      setProgress(Math.round((i / studentGroups.length) * 100));
 
       try {
         const res = await fetch("/api/mark", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            photo: photos[i],
+            photos: studentGroups[i],
             answerKeyPhoto: answerKeyPhoto[0] || undefined,
             subject: selectedClass?.subject || "Maths",
             yearGroup: selectedClass?.yearGroup || 3,
@@ -179,7 +185,7 @@ export default function MarkPage() {
             {step === "answer-key" && "Upload a mark scheme (optional)"}
             {step === "upload" && "Upload student papers"}
             {step === "marking" &&
-              `Marking paper ${currentPaper} of ${photos.length}...`}
+              `Marking student ${currentPaper} of ${Math.ceil(photos.length / pagesPerStudent)}...`}
             {step === "done" && "Marking complete!"}
           </p>
         </div>
@@ -229,6 +235,30 @@ export default function MarkPage() {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
+            </div>
+
+            <div>
+              <Label>Pages per student</Label>
+              <Select
+                value={pagesPerStudent.toString()}
+                onValueChange={(v) => setPagesPerStudent(Number(v))}
+              >
+                <SelectTrigger className="mt-1">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">1 page (default)</SelectItem>
+                  <SelectItem value="2">2 pages (front &amp; back)</SelectItem>
+                  <SelectItem value="3">3 pages</SelectItem>
+                  <SelectItem value="4">4 pages</SelectItem>
+                </SelectContent>
+              </Select>
+              {pagesPerStudent > 1 && (
+                <p className="text-[10px] text-amber-600 mt-1">
+                  Upload pages in order — every {pagesPerStudent} consecutive
+                  photos will be treated as one student&apos;s paper.
+                </p>
+              )}
             </div>
 
             {selectedClass && students.length > 0 && (
@@ -345,8 +375,8 @@ export default function MarkPage() {
               onClick={startMarking}
               disabled={!canStartMarking}
             >
-              Start Marking ({photos.length} paper
-              {photos.length !== 1 ? "s" : ""})
+              Start Marking ({Math.ceil(photos.length / pagesPerStudent)} student
+              {Math.ceil(photos.length / pagesPerStudent) !== 1 ? "s" : ""})
             </Button>
           </div>
         </div>
@@ -360,7 +390,10 @@ export default function MarkPage() {
               Marking in progress...
             </h3>
             <p className="text-sm text-gray-500 mb-4">
-              Paper {currentPaper} of {photos.length}
+              Student {currentPaper} of{" "}
+              {Math.ceil(photos.length / pagesPerStudent)}
+              {pagesPerStudent > 1 &&
+                ` (${pagesPerStudent} pages each)`}
             </p>
             <Progress value={progress} className="h-2" />
             <p className="text-xs text-gray-400 mt-2">{progress}% complete</p>
