@@ -7,6 +7,7 @@ import {
   Camera,
   Users,
   GraduationCap,
+  Settings,
 } from "lucide-react";
 
 const navItems = [
@@ -14,6 +15,7 @@ const navItems = [
   { href: "/mark", label: "Mark", icon: Camera },
   { href: "/classes", label: "Classes", icon: Users },
   { href: "/students", label: "Progress", icon: GraduationCap },
+  { href: "/settings", label: "Settings", icon: Settings },
 ];
 
 export function BottomNav() {

@@ -14,11 +14,11 @@ import {
   TrendingUp,
   ChevronRight,
   Plus,
-  LogOut,
+  AlertTriangle,
 } from "lucide-react";
 
 export default function DashboardPage() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
 
@@ -59,13 +59,9 @@ export default function DashboardPage() {
               : `${classes.length} class${classes.length !== 1 ? "es" : ""} · ${assessments.length} assessment${assessments.length !== 1 ? "s" : ""}`}
           </p>
         </div>
-        <button
-          onClick={signOut}
-          className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white text-sm font-bold"
-          title="Sign out"
-        >
+        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/20 text-white text-sm font-bold">
           {displayName[0].toUpperCase()}
-        </button>
+        </div>
       </div>
 
       <Link href="/mark">
@@ -85,15 +81,15 @@ export default function DashboardPage() {
         </Card>
       </Link>
 
-      <div className="grid grid-cols-2 gap-3 mb-8">
+      <div className="grid grid-cols-3 gap-3 mb-8">
         <Link href="/classes">
           <Card className="p-4 hover:shadow-lg transition-all duration-200 cursor-pointer h-full rounded-xl border-gray-100 hover:border-blue-100 group">
             <div className="rounded-xl bg-blue-50 p-2 w-fit mb-3 group-hover:bg-blue-100 transition-colors">
               <Users className="h-5 w-5 text-blue-600" />
             </div>
-            <p className="font-semibold text-sm text-gray-900">My Classes</p>
+            <p className="font-semibold text-sm text-gray-900">Classes</p>
             <p className="text-xs text-gray-500 mt-0.5">
-              {classes.length} classes
+              {classes.length}
             </p>
           </Card>
         </Link>
@@ -103,7 +99,16 @@ export default function DashboardPage() {
               <TrendingUp className="h-5 w-5 text-violet-600" />
             </div>
             <p className="font-semibold text-sm text-gray-900">Progress</p>
-            <p className="text-xs text-gray-500 mt-0.5">Student tracking</p>
+            <p className="text-xs text-gray-500 mt-0.5">Tracking</p>
+          </Card>
+        </Link>
+        <Link href="/interventions">
+          <Card className="p-4 hover:shadow-lg transition-all duration-200 cursor-pointer h-full rounded-xl border-gray-100 hover:border-amber-100 group">
+            <div className="rounded-xl bg-amber-50 p-2 w-fit mb-3 group-hover:bg-amber-100 transition-colors">
+              <AlertTriangle className="h-5 w-5 text-amber-600" />
+            </div>
+            <p className="font-semibold text-sm text-gray-900">Groups</p>
+            <p className="text-xs text-gray-500 mt-0.5">Interventions</p>
           </Card>
         </Link>
       </div>
