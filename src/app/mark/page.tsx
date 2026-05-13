@@ -246,7 +246,13 @@ export default function MarkPage() {
                 onValueChange={(v) => setPagesPerStudent(Number(v))}
               >
                 <SelectTrigger className="mt-1">
-                  <SelectValue />
+                  <span className="flex flex-1 text-left">
+                    {pagesPerStudent === 1
+                      ? "1 page (default)"
+                      : pagesPerStudent === 2
+                        ? "2 pages (front & back)"
+                        : `${pagesPerStudent} pages`}
+                  </span>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">1 page (default)</SelectItem>

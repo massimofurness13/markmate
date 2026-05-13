@@ -104,7 +104,14 @@ export default function AssessmentsPage() {
           onValueChange={(v) => v && setFilterClassId(v)}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Filter by class" />
+            <span className="flex flex-1 text-left">
+              {filterClassId === "all"
+                ? "All Classes"
+                : (() => {
+                    const c = classes.find((c) => c.id === filterClassId);
+                    return c ? `${c.name} — Year ${c.yearGroup}` : "Filter by class";
+                  })()}
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Classes</SelectItem>

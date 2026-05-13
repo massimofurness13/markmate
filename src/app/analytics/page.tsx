@@ -213,7 +213,14 @@ export default function AnalyticsPage() {
           onValueChange={(v) => v && setSelectedClassId(v)}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Select a class" />
+            <span className="flex flex-1 text-left">
+              {selectedClassId === "all"
+                ? "All Classes"
+                : (() => {
+                    const c = classes.find((c) => c.id === selectedClassId);
+                    return c ? `${c.name} — Year ${c.yearGroup}` : "Select a class";
+                  })()}
+            </span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Classes</SelectItem>

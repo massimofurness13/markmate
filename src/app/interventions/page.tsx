@@ -180,7 +180,12 @@ Suggested activity: Review ${group.misconception} using concrete materials and w
             onValueChange={(v) => v && setSelectedClassId(v)}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select a class" />
+              <span className="flex flex-1 text-left">
+                {(() => {
+                  const c = classes.find((c) => c.id === selectedClassId);
+                  return c ? `${c.name} — Year ${c.yearGroup}` : "Select a class";
+                })()}
+              </span>
             </SelectTrigger>
             <SelectContent>
               {classes.map((c) => (
