@@ -266,6 +266,33 @@ export const store = {
       if (error) throw error;
       return toResult(data);
     },
+    update: async (
+      id: string,
+      updates: Partial<{
+        score: number;
+        totalMarks: number;
+        percentage: number;
+        feedback: any[];
+        strengths: string[];
+        areasToImprove: string[];
+        overallComment: string;
+      }>
+    ): Promise<void> => {
+      const dbUpdates: Record<string, any> = {};
+      if (updates.score !== undefined) dbUpdates.score = updates.score;
+      if (updates.totalMarks !== undefined)
+        dbUpdates.total_marks = updates.totalMarks;
+      if (updates.percentage !== undefined)
+        dbUpdates.percentage = updates.percentage;
+      if (updates.feedback !== undefined) dbUpdates.feedback = updates.feedback;
+      if (updates.strengths !== undefined)
+        dbUpdates.strengths = updates.strengths;
+      if (updates.areasToImprove !== undefined)
+        dbUpdates.areas_to_improve = updates.areasToImprove;
+      if (updates.overallComment !== undefined)
+        dbUpdates.overall_comment = updates.overallComment;
+      await supabase.from("student_results").update(dbUpdates).eq("id", id);
+    },
     bulkCreate: async (
       results: Omit<StudentResult, "id" | "createdAt" | "photoData">[]
     ): Promise<StudentResult[]> => {

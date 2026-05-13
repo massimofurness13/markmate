@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { store } from "@/lib/store";
@@ -29,6 +29,7 @@ import {
   ChevronUp,
   Trophy,
   Medal,
+  Printer,
 } from "lucide-react";
 
 export default function AssessmentResultsPage() {
@@ -38,6 +39,15 @@ export default function AssessmentResultsPage() {
   const [results, setResults] = useState<StudentResult[]>([]);
   const [cls, setCls] = useState<SchoolClass | undefined>();
   const [expandedMistake, setExpandedMistake] = useState<string | null>(null);
+
+  const handleResultUpdate = useCallback(
+    (updated: StudentResult) => {
+      setResults((prev) =>
+        prev.map((r) => (r.id === updated.id ? updated : r))
+      );
+    },
+    []
+  );
 
   useEffect(() => {
     (async () => {
@@ -80,6 +90,26 @@ export default function AssessmentResultsPage() {
           </p>
         </div>
       </div>
+
+      {results.length > 0 && (
+        <Link href={`/report/${id}`}>
+          <Card className="p-3 mb-4 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-indigo-100 bg-indigo-50/50">
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-indigo-100 p-2">
+                <Printer className="h-4 w-4 text-indigo-600" />
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-gray-900">
+                  Print Reports
+                </p>
+                <p className="text-[10px] text-gray-500">
+                  Class summary + individual student reports
+                </p>
+              </div>
+            </div>
+          </Card>
+        </Link>
+      )}
 
       {summary && (
         <>
@@ -364,7 +394,10 @@ export default function AssessmentResultsPage() {
                     {r.percentage}%)
                   </DialogTitle>
                 </DialogHeader>
-                <StudentDetail result={r} />
+                <StudentDetail
+                  result={r}
+                  onUpdate={handleResultUpdate}
+                />
               </DialogContent>
             </Dialog>
           ))}
@@ -373,7 +406,48 @@ export default function AssessmentResultsPage() {
   );
 }
 
-function StudentDetail({ result }: { result: StudentResult }) {
+function StudentDetail({
+  result,
+  onUpdate,
+}: {
+  result: StudentResult;
+  onUpdate: (updated: StudentResult) => void;
+}) {
+  const [saving, setSaving] = useState(false);
+
+  const toggleMark = async (questionNumber: number) => {
+    setSaving(true);
+    const newFeedback = result.feedback.map((f) => {
+      if (f.questionNumber !== questionNumber) return f;
+      const wasCorrect = f.isCorrect;
+      return {
+        ...f,
+        isCorrect: !wasCorrect,
+        marksAwarded: wasCorrect ? 0 : f.marksAvailable,
+      };
+    });
+    const newScore = newFeedback.reduce((s, f) => s + f.marksAwarded, 0);
+    const newPct =
+      result.totalMarks > 0
+        ? Math.round((newScore / result.totalMarks) * 100)
+        : 0;
+
+    await store.results.update(result.id, {
+      score: newScore,
+      percentage: newPct,
+      feedback: newFeedback,
+    });
+
+    const updated = {
+      ...result,
+      score: newScore,
+      percentage: newPct,
+      feedback: newFeedback,
+    };
+    onUpdate(updated);
+    setSaving(false);
+  };
+
   return (
     <div className="space-y-4 pt-2">
       {result.illegible &&
@@ -432,9 +506,14 @@ function StudentDetail({ result }: { result: StudentResult }) {
       <Separator />
 
       <div>
-        <p className="text-xs font-semibold text-gray-900 mb-2">
-          Question-by-Question
-        </p>
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-xs font-semibold text-gray-900">
+            Question-by-Question
+          </p>
+          <span className="text-[10px] text-gray-400">
+            Tap mark to override
+          </span>
+        </div>
         <div className="space-y-2">
           {result.feedback.map((f) => (
             <div
@@ -445,11 +524,17 @@ function StudentDetail({ result }: { result: StudentResult }) {
             >
               <div className="flex items-center justify-between mb-1">
                 <span className="font-medium">Q{f.questionNumber}</span>
-                <span
-                  className={`font-semibold ${f.isCorrect ? "text-emerald-600" : "text-red-600"}`}
+                <button
+                  onClick={() => toggleMark(f.questionNumber)}
+                  disabled={saving}
+                  className={`font-semibold px-2 py-0.5 rounded-md transition-colors ${
+                    f.isCorrect
+                      ? "text-emerald-600 hover:bg-emerald-100 active:bg-emerald-200"
+                      : "text-red-600 hover:bg-red-100 active:bg-red-200"
+                  }`}
                 >
                   {f.marksAwarded}/{f.marksAvailable}
-                </span>
+                </button>
               </div>
               {f.questionText && (
                 <p className="text-gray-500 italic mb-1">{f.questionText}</p>

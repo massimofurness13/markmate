@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { store } from "@/lib/store";
 import { seedDemoData } from "@/lib/demo-data";
@@ -15,14 +16,20 @@ import {
   ChevronRight,
   Plus,
   AlertTriangle,
+  BarChart3,
 } from "lucide-react";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const router = useRouter();
   const [classes, setClasses] = useState<SchoolClass[]>([]);
   const [assessments, setAssessments] = useState<Assessment[]>([]);
 
   useEffect(() => {
+    if (typeof window !== "undefined" && !localStorage.getItem("markmate_onboarded")) {
+      router.replace("/onboarding");
+      return;
+    }
     (async () => {
       if (user) await seedDemoData(user.id);
       const [cls, asmt] = await Promise.all([
@@ -32,7 +39,7 @@ export default function DashboardPage() {
       setClasses(cls);
       setAssessments(asmt);
     })();
-  }, [user]);
+  }, [user, router]);
 
   const classMap = new Map(classes.map((c) => [c.id, c]));
 
@@ -77,6 +84,25 @@ export default function DashboardPage() {
               </p>
             </div>
             <ChevronRight className="h-5 w-5 text-emerald-200" />
+          </div>
+        </Card>
+      </Link>
+
+      <Link href="/analytics">
+        <Card className="mb-4 p-4 hover:shadow-lg transition-all duration-200 cursor-pointer rounded-xl border-gray-100 hover:border-indigo-100 group">
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-indigo-50 p-2.5 group-hover:bg-indigo-100 transition-colors">
+              <BarChart3 className="h-5 w-5 text-indigo-600" />
+            </div>
+            <div className="flex-1">
+              <p className="font-semibold text-sm text-gray-900">
+                Comparative Analytics
+              </p>
+              <p className="text-xs text-gray-500">
+                Compare classes, terms &amp; assessments
+              </p>
+            </div>
+            <ChevronRight className="h-4 w-4 text-gray-300 group-hover:text-indigo-400 transition-colors" />
           </div>
         </Card>
       </Link>
