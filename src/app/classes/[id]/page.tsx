@@ -10,7 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft, UserPlus, Trash2, GraduationCap } from "lucide-react";
+import {
+  ArrowLeft,
+  UserPlus,
+  Trash2,
+  GraduationCap,
+  Sparkles,
+  X,
+  Loader2,
+  Check,
+} from "lucide-react";
 
 export default function ClassDetailPage() {
   const params = useParams();
@@ -18,8 +27,11 @@ export default function ClassDetailPage() {
   const [cls, setCls] = useState<SchoolClass | undefined>();
   const [students, setStudents] = useState<Student[]>([]);
   const [newName, setNewName] = useState("");
-  const [bulkNames, setBulkNames] = useState("");
+  const [bulkText, setBulkText] = useState("");
+  const [extractedNames, setExtractedNames] = useState<string[]>([]);
+  const [extracting, setExtracting] = useState(false);
   const [mode, setMode] = useState<"single" | "bulk">("single");
+  const [bulkStep, setBulkStep] = useState<"paste" | "review">("paste");
 
   const loadData = async () => {
     const [c, s] = await Promise.all([
@@ -41,17 +53,55 @@ export default function ClassDetailPage() {
     setNewName("");
   };
 
-  const addBulkStudents = async () => {
-    const names = bulkNames
-      .split("\n")
-      .map((n) => n.trim())
-      .filter(Boolean);
+  const extractNames = async () => {
+    if (!bulkText.trim()) return;
+    setExtracting(true);
+    try {
+      const res = await fetch("/api/extract-names", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: bulkText }),
+      });
+      const data = await res.json();
+      if (data.names?.length > 0) {
+        setExtractedNames(data.names);
+        setBulkStep("review");
+      }
+    } catch {
+      // fall back to simple line split
+      const fallback = bulkText
+        .split(/[\n,]+/)
+        .map((n) => n.trim())
+        .filter(Boolean);
+      if (fallback.length > 0) {
+        setExtractedNames(fallback);
+        setBulkStep("review");
+      }
+    } finally {
+      setExtracting(false);
+    }
+  };
+
+  const removeExtractedName = (index: number) => {
+    setExtractedNames((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const updateExtractedName = (index: number, value: string) => {
+    setExtractedNames((prev) =>
+      prev.map((n, i) => (i === index ? value : n))
+    );
+  };
+
+  const saveBulkStudents = async () => {
+    const names = extractedNames.map((n) => n.trim()).filter(Boolean);
     if (names.length === 0) return;
     await store.students.bulkCreate(
       names.map((name) => ({ classId, name }))
     );
     await loadData();
-    setBulkNames("");
+    setBulkText("");
+    setExtractedNames([]);
+    setBulkStep("paste");
     setMode("single");
   };
 
@@ -110,24 +160,82 @@ export default function ClassDetailPage() {
               <UserPlus className="h-4 w-4" />
             </Button>
           </div>
-        ) : (
+        ) : bulkStep === "paste" ? (
           <div className="space-y-2">
             <Label className="text-xs text-gray-500">
-              Paste names (one per line)
+              Paste names in any format — AI will sort them out
             </Label>
             <Textarea
               rows={6}
-              placeholder={"Olivia Parker\nJack Smith\nAmara Johnson\n..."}
-              value={bulkNames}
-              onChange={(e) => setBulkNames(e.target.value)}
+              placeholder={
+                "Olivia Parker, Jack Smith, Amara Johnson\n\nor\n\n1. Olivia Parker\n2. Jack Smith\n3. Amara Johnson"
+              }
+              value={bulkText}
+              onChange={(e) => setBulkText(e.target.value)}
             />
             <Button
               size="sm"
               className="w-full bg-emerald-600 hover:bg-emerald-700"
-              onClick={addBulkStudents}
-              disabled={!bulkNames.trim()}
+              onClick={extractNames}
+              disabled={!bulkText.trim() || extracting}
             >
-              Add {bulkNames.split("\n").filter((n) => n.trim()).length} Students
+              {extracting ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  Extracting names...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="h-4 w-4 mr-1" />
+                  Extract Names
+                </>
+              )}
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs text-gray-500">
+                {extractedNames.length} names found — edit or remove any
+              </Label>
+              <button
+                className="text-xs text-gray-400 hover:text-gray-600"
+                onClick={() => {
+                  setBulkStep("paste");
+                  setExtractedNames([]);
+                }}
+              >
+                Back
+              </button>
+            </div>
+            <div className="max-h-48 overflow-y-auto space-y-1 rounded-lg border border-gray-200 p-2">
+              {extractedNames.map((name, i) => (
+                <div key={i} className="flex items-center gap-1">
+                  <span className="w-5 text-[10px] text-gray-400 text-right shrink-0">
+                    {i + 1}
+                  </span>
+                  <Input
+                    className="h-7 text-sm flex-1"
+                    value={name}
+                    onChange={(e) => updateExtractedName(i, e.target.value)}
+                  />
+                  <button
+                    onClick={() => removeExtractedName(i)}
+                    className="p-1 rounded text-gray-400 hover:text-red-500 shrink-0"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+            <Button
+              size="sm"
+              className="w-full bg-emerald-600 hover:bg-emerald-700"
+              onClick={saveBulkStudents}
+              disabled={extractedNames.filter((n) => n.trim()).length === 0}
+            >
+              <Check className="h-4 w-4 mr-1" />
+              Add {extractedNames.filter((n) => n.trim()).length} Students
             </Button>
           </div>
         )}

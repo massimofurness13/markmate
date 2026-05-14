@@ -143,10 +143,12 @@ export default function MarkPage() {
           classId,
           r.studentNameDetected
         );
+        const groupPhotos = studentGroups[r.photoIndex];
         return {
           assessmentId: created.id,
           studentId: matchedStudent?.id,
           studentNameDetected: r.studentNameDetected,
+          photoData: groupPhotos?.[0] || "",
           score: r.score,
           totalMarks: r.totalMarks,
           percentage:
@@ -159,6 +161,10 @@ export default function MarkPage() {
           strengths: r.strengths,
           areasToImprove: r.areasToImprove,
           overallComment: r.overallComment,
+          challengeLevel: r.challengeLevel,
+          challengeComment: r.challengeComment,
+          effortIndicators: r.effortIndicators,
+          nextSteps: r.nextSteps,
         };
       })
     );

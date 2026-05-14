@@ -263,30 +263,26 @@ export default function ReportPage() {
             )}
 
             <div className="grid grid-cols-2 gap-3 mb-3">
-              {r.strengths.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-emerald-700 mb-1">
-                    Strengths
-                  </p>
-                  <ul className="text-xs text-gray-700 space-y-0.5 list-disc list-inside">
-                    {r.strengths.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {r.areasToImprove.length > 0 && (
-                <div>
-                  <p className="text-xs font-semibold text-amber-700 mb-1">
-                    Areas to Improve
-                  </p>
-                  <ul className="text-xs text-gray-700 space-y-0.5 list-disc list-inside">
-                    {r.areasToImprove.map((a, i) => (
-                      <li key={i}>{a}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+              <div>
+                <p className="text-xs font-semibold text-emerald-700 mb-1">
+                  Strengths
+                </p>
+                <ul className="text-xs text-gray-700 space-y-0.5 list-disc list-inside">
+                  {r.strengths.map((s, i) => (
+                    <li key={i}>{s}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-amber-700 mb-1">
+                  Areas to Improve
+                </p>
+                <ul className="text-xs text-gray-700 space-y-0.5 list-disc list-inside">
+                  {r.areasToImprove.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
             <div>

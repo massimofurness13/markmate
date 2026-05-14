@@ -45,6 +45,12 @@ export interface AnswerKey {
   }[];
 }
 
+export interface EffortIndicators {
+  workingOutShown: boolean;
+  presentationQuality: "neat" | "average" | "messy";
+  effortComment: string;
+}
+
 export interface StudentResult {
   id: string;
   assessmentId: string;
@@ -60,6 +66,10 @@ export interface StudentResult {
   strengths: string[];
   areasToImprove: string[];
   overallComment: string;
+  challengeLevel?: "too_easy" | "appropriate" | "too_hard";
+  challengeComment?: string;
+  effortIndicators?: EffortIndicators;
+  nextSteps?: string[];
   createdAt: string;
 }
 
@@ -74,6 +84,7 @@ export interface QuestionFeedback {
   marksAvailable: number;
   misconception?: string;
   whatWentWrong?: string;
+  confidence?: number;
 }
 
 export interface ClassSummary {
@@ -112,4 +123,8 @@ export interface AIMarkingResponse {
   strengths: string[];
   areasToImprove: string[];
   overallComment: string;
+  challengeLevel?: "too_easy" | "appropriate" | "too_hard";
+  challengeComment?: string;
+  effortIndicators?: EffortIndicators;
+  nextSteps?: string[];
 }

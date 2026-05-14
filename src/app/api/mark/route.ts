@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       ? `\n\nIMPORTANT: You are looking at ${studentPhotos.length} pages from the SAME student's paper. Combine all questions across all pages into one unified result.`
       : "";
 
-    const systemPrompt = `You are MarkMate, an AI marking assistant for primary school teachers. You are analysing ${isMultiPage ? `${studentPhotos.length} pages of` : "a photo of"} a student's ${subject} work from Year ${yearGroup}.${multiPageNote}
+    const systemPrompt = `You are MarkMate, an AI marking assistant for UK primary school teachers. You are analysing ${isMultiPage ? `${studentPhotos.length} pages of` : "a photo of"} a student's ${subject} work from Year ${yearGroup}.${multiPageNote}
 
 Your job is to:
 1. Read the student's name from the paper (usually at the top). If you can identify it, try to match it to the class roster if provided.
@@ -75,6 +75,14 @@ Your job is to:
 5. Tag each question with its UK National Curriculum topic (e.g., "Number - Addition and Subtraction", "Measurement - Length and Height", "Geometry - Properties of Shapes", "Statistics", "Fractions, Decimals and Percentages", "Number - Multiplication and Division", "Number - Place Value").
 6. Identify the student's strengths and areas to improve.
 7. If any handwriting is truly illegible and you cannot determine the answer with reasonable confidence, flag it.
+8. For EACH question, rate your marking confidence from 0 to 1 (1 = certain, 0.5 = guessing). Low confidence flags questions the teacher should double-check.
+9. Assess the CHALLENGE LEVEL:
+   - "too_easy": student scored 90%+ AND showed little/no working out — the work may not be stretching them enough
+   - "too_hard": student scored below 30% OR left multiple questions blank — the work may be above their current level
+   - "appropriate": anything in between
+   If the work seems too easy, suggest what level of challenge they should try next.
+10. Assess EFFORT indicators: Is working out shown? Is presentation neat/average/messy? Write a brief comment about effort.
+11. Provide 2-3 SPECIFIC next steps — not generic ("work on fractions") but actionable ("practise comparing fractions with different denominators using fraction walls, e.g. Year ${yearGroup} White Rose Week 4").
 
 Be encouraging but honest. Think about what a good teacher would say.${answerKeyContext}${rosterContext}
 
@@ -83,30 +91,39 @@ Respond with ONLY valid JSON matching this schema:
   "studentNameDetected": "string — the name you read from the paper, or 'Unknown' if not found",
   "score": number,
   "totalMarks": number,
-  "illegible": boolean — true ONLY if significant portions are unreadable,
-  "illegibleAreas": ["list of specific areas you couldn't read, e.g. 'Question 3 answer'"],
+  "illegible": boolean,
+  "illegibleAreas": ["list of specific areas you couldn't read"],
   "feedback": [
     {
       "questionNumber": number,
-      "questionText": "brief summary of what the question asked, e.g. 'What is the value of the 8 in 23,682?'",
-      "topic": "UK National Curriculum topic, e.g. 'Number - Place Value'",
+      "questionText": "brief summary of what the question asked",
+      "topic": "UK National Curriculum topic",
       "studentAnswer": "what you read as their answer",
       "correctAnswer": "the correct answer",
       "isCorrect": boolean,
       "marksAwarded": number,
       "marksAvailable": number,
       "misconception": "null or brief label like 'place value error'",
-      "whatWentWrong": "null or explanation like 'The student added 34+28 and got 52, forgetting to carry the 1 from 4+8=12'"
+      "whatWentWrong": "null or explanation of what the student did wrong",
+      "confidence": number between 0 and 1
     }
   ],
   "strengths": ["list of things done well"],
   "areasToImprove": ["list of areas to work on"],
-  "overallComment": "A short, encouraging teacher-style comment summarising performance"
+  "overallComment": "A short, encouraging teacher-style comment",
+  "challengeLevel": "too_easy" | "appropriate" | "too_hard",
+  "challengeComment": "string — e.g. 'This student found the work very easy and showed no working. Consider giving Year ${yearGroup + 1} level problems to stretch them.' or null if appropriate",
+  "effortIndicators": {
+    "workingOutShown": boolean,
+    "presentationQuality": "neat" | "average" | "messy",
+    "effortComment": "e.g. 'Clear working shown for most questions, neat handwriting'"
+  },
+  "nextSteps": ["2-3 specific, actionable next steps for this student"]
 }`;
 
     const response = await client.messages.create({
       model: "claude-haiku-4-5-20251001",
-      max_tokens: 2000,
+      max_tokens: 4096,
       messages: [
         {
           role: "user",
@@ -131,6 +148,8 @@ Respond with ONLY valid JSON matching this schema:
     const fenceMatch = jsonStr.match(/```(?:json)?\s*([\s\S]*?)```/);
     if (fenceMatch) {
       jsonStr = fenceMatch[1].trim();
+    } else if (jsonStr.startsWith("```")) {
+      jsonStr = jsonStr.replace(/^```(?:json)?\s*/, "").replace(/```\s*$/, "").trim();
     }
 
     const result: AIMarkingResponse = JSON.parse(jsonStr);

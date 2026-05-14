@@ -42,6 +42,7 @@ interface InterventionGroup {
     studentAnswer: string;
     correctAnswer: string;
     whatWentWrong: string;
+    photoData?: string;
   }[];
   frequency: number;
   assessments: string[];
@@ -99,6 +100,7 @@ export default function InterventionsPage() {
                   studentAnswer: f.studentAnswer,
                   correctAnswer: f.correctAnswer,
                   whatWentWrong: f.whatWentWrong || "",
+                  photoData: r.photoData || undefined,
                 });
                 existing.frequency++;
               }
@@ -118,6 +120,7 @@ export default function InterventionsPage() {
                     studentAnswer: f.studentAnswer,
                     correctAnswer: f.correctAnswer,
                     whatWentWrong: f.whatWentWrong || "",
+                    photoData: r.photoData || undefined,
                   },
                 ],
                 frequency: 1,
@@ -304,6 +307,17 @@ Suggested activity: Review ${group.misconception} using concrete materials and w
 
                   {isExpanded && (
                     <div className="border-t border-gray-100 bg-gray-50/50 p-4 space-y-3">
+                      <div className="rounded-lg bg-amber-50 border border-amber-200 p-3">
+                        <p className="text-xs text-amber-800 font-medium">
+                          {uniqueNames.length === 1
+                            ? `${uniqueNames[0]} needs help with ${g.misconception}.`
+                            : `${uniqueNames.slice(0, -1).join(", ")} and ${uniqueNames[uniqueNames.length - 1]} all made the same mistake: ${g.misconception}.`}
+                        </p>
+                        <p className="text-[10px] text-amber-700 mt-1">
+                          Pull this group together for targeted support.
+                        </p>
+                      </div>
+
                       <div className="flex gap-2">
                         <Button
                           size="sm"
@@ -325,25 +339,22 @@ Suggested activity: Review ${group.misconception} using concrete materials and w
 
                       <div>
                         <p className="text-xs font-semibold text-gray-700 mb-2">
-                          Students in this group:
+                          Evidence from their work:
                         </p>
                         <div className="space-y-2">
                           {g.students.map((s, i) => (
                             <div
                               key={`${s.name}-${s.assessmentTitle}-${i}`}
-                              className="rounded-lg bg-white p-3 text-xs space-y-1"
+                              className="rounded-lg bg-white p-3 text-xs space-y-2"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="font-medium text-gray-900">
                                   {s.name}
                                 </span>
                                 <span className="text-gray-400">
-                                  Q{s.questionNumber}
+                                  Q{s.questionNumber} · {s.assessmentTitle}
                                 </span>
                               </div>
-                              <p className="text-gray-500 italic">
-                                {s.assessmentTitle}
-                              </p>
                               <div className="flex gap-2">
                                 <div className="flex-1 rounded bg-red-50 px-2 py-1">
                                   <span className="text-[10px] text-red-500 font-medium">
@@ -363,9 +374,21 @@ Suggested activity: Review ${group.misconception} using concrete materials and w
                                 </div>
                               </div>
                               {s.whatWentWrong && (
-                                <p className="text-gray-600 mt-1">
+                                <p className="text-gray-600">
                                   {s.whatWentWrong}
                                 </p>
+                              )}
+                              {s.photoData && (
+                                <details className="mt-1">
+                                  <summary className="text-[10px] text-indigo-600 font-medium cursor-pointer hover:text-indigo-700">
+                                    View their work
+                                  </summary>
+                                  <img
+                                    src={s.photoData}
+                                    alt={`${s.name}'s work`}
+                                    className="mt-2 rounded-lg border border-gray-200 w-full"
+                                  />
+                                </details>
                               )}
                             </div>
                           ))}

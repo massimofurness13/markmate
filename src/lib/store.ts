@@ -48,7 +48,7 @@ function toResult(row: any): StudentResult {
     assessmentId: row.assessment_id,
     studentId: row.student_id,
     studentNameDetected: row.student_name_detected,
-    photoData: "",
+    photoData: row.photo_data || "",
     score: row.score,
     totalMarks: row.total_marks,
     percentage: row.percentage,
@@ -58,6 +58,10 @@ function toResult(row: any): StudentResult {
     strengths: row.strengths || [],
     areasToImprove: row.areas_to_improve || [],
     overallComment: row.overall_comment || "",
+    challengeLevel: row.challenge_level,
+    challengeComment: row.challenge_comment,
+    effortIndicators: row.effort_indicators,
+    nextSteps: row.next_steps,
     createdAt: row.created_at,
   };
 }
@@ -243,7 +247,7 @@ export const store = {
       return (data || []).map(toResult);
     },
     create: async (
-      r: Omit<StudentResult, "id" | "createdAt" | "photoData">
+      r: Omit<StudentResult, "id" | "createdAt">
     ): Promise<StudentResult> => {
       const { data, error } = await supabase
         .from("student_results")
@@ -251,6 +255,7 @@ export const store = {
           assessment_id: r.assessmentId,
           student_id: r.studentId || null,
           student_name_detected: r.studentNameDetected,
+          photo_data: r.photoData || null,
           score: r.score,
           total_marks: r.totalMarks,
           percentage: r.percentage,
@@ -260,6 +265,10 @@ export const store = {
           strengths: r.strengths,
           areas_to_improve: r.areasToImprove,
           overall_comment: r.overallComment,
+          challenge_level: r.challengeLevel,
+          challenge_comment: r.challengeComment,
+          effort_indicators: r.effortIndicators,
+          next_steps: r.nextSteps,
         })
         .select()
         .single();
@@ -294,7 +303,7 @@ export const store = {
       await supabase.from("student_results").update(dbUpdates).eq("id", id);
     },
     bulkCreate: async (
-      results: Omit<StudentResult, "id" | "createdAt" | "photoData">[]
+      results: Omit<StudentResult, "id" | "createdAt">[]
     ): Promise<StudentResult[]> => {
       const { data, error } = await supabase
         .from("student_results")
@@ -303,6 +312,7 @@ export const store = {
             assessment_id: r.assessmentId,
             student_id: r.studentId || null,
             student_name_detected: r.studentNameDetected,
+            photo_data: r.photoData || null,
             score: r.score,
             total_marks: r.totalMarks,
             percentage: r.percentage,
@@ -312,6 +322,10 @@ export const store = {
             strengths: r.strengths,
             areas_to_improve: r.areasToImprove,
             overall_comment: r.overallComment,
+            challenge_level: r.challengeLevel,
+            challenge_comment: r.challengeComment,
+            effort_indicators: r.effortIndicators,
+            next_steps: r.nextSteps,
           }))
         )
         .select();

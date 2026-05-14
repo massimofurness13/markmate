@@ -31,7 +31,15 @@ import {
   Trophy,
   Medal,
   Printer,
+  FileSpreadsheet,
+  Share2,
+  Check,
+  Zap,
+  Target,
+  Sparkles,
+  Pencil,
 } from "lucide-react";
+import { exportAssessmentCSV, buildClassroomSummary } from "@/lib/export";
 
 export default function AssessmentResultsPage() {
   const params = useParams();
@@ -40,6 +48,7 @@ export default function AssessmentResultsPage() {
   const [results, setResults] = useState<StudentResult[]>([]);
   const [cls, setCls] = useState<SchoolClass | undefined>();
   const [expandedMistake, setExpandedMistake] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const handleResultUpdate = useCallback(
     (updated: StudentResult) => {
@@ -93,23 +102,82 @@ export default function AssessmentResultsPage() {
       </div>
 
       {results.length > 0 && (
-        <Link href={`/report/${id}`}>
-          <Card className="p-3 mb-4 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-indigo-100 bg-indigo-50/50">
+        <div className="space-y-2 mb-4">
+          <Link href={`/report/${id}`}>
+            <Card className="p-3 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-indigo-100 bg-indigo-50/50">
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-indigo-100 p-2">
+                  <Printer className="h-4 w-4 text-indigo-600" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-sm font-medium text-gray-900">
+                    Print Reports
+                  </p>
+                  <p className="text-[10px] text-gray-500">
+                    Class summary + individual student reports
+                  </p>
+                </div>
+              </div>
+            </Card>
+          </Link>
+
+          <Card
+            className="p-3 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-emerald-100 bg-emerald-50/50"
+            onClick={() => {
+              hapticLight();
+              exportAssessmentCSV(assessment, results, cls?.name || "Class");
+            }}
+          >
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-indigo-100 p-2">
-                <Printer className="h-4 w-4 text-indigo-600" />
+              <div className="rounded-lg bg-emerald-100 p-2">
+                <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
               </div>
               <div className="flex-1">
                 <p className="text-sm font-medium text-gray-900">
-                  Print Reports
+                  Export to Google Sheets
                 </p>
                 <p className="text-[10px] text-gray-500">
-                  Class summary + individual student reports
+                  Download CSV with all marks and feedback
                 </p>
               </div>
             </div>
           </Card>
-        </Link>
+
+          <Card
+            className="p-3 hover:shadow-md transition-shadow cursor-pointer rounded-xl border-blue-100 bg-blue-50/50"
+            onClick={async () => {
+              hapticLight();
+              const text = buildClassroomSummary(
+                assessment,
+                results,
+                cls?.name || "Class"
+              );
+              await navigator.clipboard.writeText(text);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 2000);
+            }}
+          >
+            <div className="flex items-center gap-3">
+              <div className="rounded-lg bg-blue-100 p-2">
+                {copied ? (
+                  <Check className="h-4 w-4 text-blue-600" />
+                ) : (
+                  <Share2 className="h-4 w-4 text-blue-600" />
+                )}
+              </div>
+              <div className="flex-1">
+                <p className="text-sm font-medium text-gray-900">
+                  {copied ? "Copied!" : "Share via Google Classroom"}
+                </p>
+                <p className="text-[10px] text-gray-500">
+                  {copied
+                    ? "Paste into a Classroom announcement"
+                    : "Copy summary to clipboard for Classroom"}
+                </p>
+              </div>
+            </div>
+          </Card>
+        </div>
       )}
 
       {summary && (
@@ -361,9 +429,14 @@ export default function AssessmentResultsPage() {
                       <XCircle className="h-4 w-4 text-red-400 shrink-0" />
                     )}
                     <div className="min-w-0">
-                      <p className="text-sm font-medium truncate">
-                        {r.studentNameDetected}
-                      </p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-sm font-medium truncate">
+                          {r.studentNameDetected}
+                        </p>
+                        {r.challengeLevel === "too_easy" && (
+                          <Zap className="h-3 w-3 text-blue-500 shrink-0" />
+                        )}
+                      </div>
                       {r.areasToImprove.length > 0 && (
                         <p className="text-xs text-gray-500 truncate">
                           Work on: {r.areasToImprove[0]}
@@ -467,6 +540,84 @@ function StudentDetail({
           </div>
         )}
 
+      {result.challengeLevel && result.challengeLevel !== "appropriate" && (
+        <div
+          className={`rounded-lg p-3 ${
+            result.challengeLevel === "too_easy"
+              ? "bg-blue-50 border border-blue-200"
+              : "bg-red-50 border border-red-200"
+          }`}
+        >
+          <div className="flex items-center gap-2 mb-1">
+            {result.challengeLevel === "too_easy" ? (
+              <Zap className="h-4 w-4 text-blue-600" />
+            ) : (
+              <AlertTriangle className="h-4 w-4 text-red-500" />
+            )}
+            <p
+              className={`text-xs font-semibold ${
+                result.challengeLevel === "too_easy"
+                  ? "text-blue-700"
+                  : "text-red-700"
+              }`}
+            >
+              {result.challengeLevel === "too_easy"
+                ? "Work may be too easy"
+                : "Work may be too challenging"}
+            </p>
+          </div>
+          {result.challengeComment && (
+            <p
+              className={`text-xs ${
+                result.challengeLevel === "too_easy"
+                  ? "text-blue-600"
+                  : "text-red-600"
+              }`}
+            >
+              {result.challengeComment}
+            </p>
+          )}
+        </div>
+      )}
+
+      {result.effortIndicators && (
+        <div className="rounded-lg bg-gray-50 p-3">
+          <div className="flex items-center gap-2 mb-1">
+            <Pencil className="h-3.5 w-3.5 text-gray-600" />
+            <p className="text-xs font-semibold text-gray-700">Effort & Presentation</p>
+          </div>
+          <div className="flex items-center gap-2 mb-1">
+            <Badge
+              variant="secondary"
+              className={`text-[10px] ${
+                result.effortIndicators.presentationQuality === "neat"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : result.effortIndicators.presentationQuality === "messy"
+                    ? "bg-red-50 text-red-700"
+                    : "bg-gray-100 text-gray-700"
+              }`}
+            >
+              {result.effortIndicators.presentationQuality}
+            </Badge>
+            <Badge
+              variant="secondary"
+              className={`text-[10px] ${
+                result.effortIndicators.workingOutShown
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-700"
+              }`}
+            >
+              {result.effortIndicators.workingOutShown
+                ? "Working shown"
+                : "No working shown"}
+            </Badge>
+          </div>
+          <p className="text-xs text-gray-600">
+            {result.effortIndicators.effortComment}
+          </p>
+        </div>
+      )}
+
       <div>
         <p className="text-sm text-gray-700 italic">
           &ldquo;{result.overallComment}&rdquo;
@@ -499,6 +650,23 @@ function StudentDetail({
               <li key={i} className="flex items-start gap-1.5">
                 <TrendingUp className="h-3 w-3 text-amber-500 mt-0.5 shrink-0" />
                 {a}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.nextSteps && result.nextSteps.length > 0 && (
+        <div>
+          <p className="text-xs font-semibold text-indigo-600 mb-1 flex items-center gap-1">
+            <Target className="h-3 w-3" />
+            Next Steps
+          </p>
+          <ul className="text-xs text-gray-700 space-y-0.5">
+            {result.nextSteps.map((step, i) => (
+              <li key={i} className="flex items-start gap-1.5">
+                <Sparkles className="h-3 w-3 text-indigo-400 mt-0.5 shrink-0" />
+                {step}
               </li>
             ))}
           </ul>
@@ -569,6 +737,14 @@ function StudentDetail({
                   className="mt-1 text-[10px] border-red-300 text-red-700"
                 >
                   {f.misconception}
+                </Badge>
+              )}
+              {f.confidence !== undefined && f.confidence < 0.7 && (
+                <Badge
+                  variant="outline"
+                  className="mt-1 ml-1 text-[10px] border-amber-300 text-amber-700"
+                >
+                  Low confidence — check this one
                 </Badge>
               )}
             </div>

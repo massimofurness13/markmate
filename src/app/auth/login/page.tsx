@@ -6,13 +6,14 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CheckCircle2, Mail, Lock, Loader2 } from "lucide-react";
+import { CheckCircle2, Mail, Lock, Loader2, Play } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -40,6 +41,22 @@ export default function LoginPage() {
         redirectTo: `${window.location.origin}/auth/callback`,
       },
     });
+  };
+
+  const handleDemoLogin = async () => {
+    setDemoLoading(true);
+    setError("");
+
+    const { error } = await supabase.auth.signInAnonymously();
+
+    if (error) {
+      setError(error.message);
+      setDemoLoading(false);
+    } else {
+      // Skip onboarding for demo users so they land on the seeded dashboard
+      localStorage.setItem("markmate_onboarded", "true");
+      router.push("/dashboard");
+    }
   };
 
   return (
@@ -147,6 +164,36 @@ export default function LoginPage() {
               </svg>
               Continue with Google
             </Button>
+
+            <div className="relative my-5">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-white/10" />
+              </div>
+              <div className="relative flex justify-center text-xs">
+                <span className="bg-transparent px-2 text-emerald-300/40">
+                  or try it first
+                </span>
+              </div>
+            </div>
+
+            <Button
+              variant="outline"
+              onClick={handleDemoLogin}
+              disabled={demoLoading}
+              className="w-full h-11 bg-emerald-500/10 border-emerald-400/30 text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200 rounded-xl font-medium"
+            >
+              {demoLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <>
+                  <Play className="h-4 w-4 mr-2" />
+                  Try Demo
+                </>
+              )}
+            </Button>
+            <p className="text-center text-[11px] text-emerald-300/30 mt-2">
+              No account needed — explore with sample data
+            </p>
           </Card>
 
           <p className="text-center text-sm text-emerald-300/50">
